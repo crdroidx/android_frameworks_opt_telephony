@@ -3733,6 +3733,12 @@ public class SatelliteController extends Handler {
      */
     @SatelliteManager.SatelliteResult public int registerForSatelliteModemStateChanged(
             @NonNull ISatelliteModemStateCallback callback) {
+        if (!mSatelliteModemInterface.isSatelliteServiceSupported()) {
+            return SATELLITE_RESULT_REQUEST_NOT_SUPPORTED;
+        }
+        if (Boolean.FALSE.equals(getIsSatelliteSupported())) {
+            return SatelliteManager.SATELLITE_RESULT_NOT_SUPPORTED;
+        }
         if (mSatelliteSessionController == null) {
             plogd("registerForSatelliteModemStateChanged: invalid Telephony state");
             return SatelliteManager.SATELLITE_RESULT_INVALID_TELEPHONY_STATE;
@@ -5236,6 +5242,10 @@ public class SatelliteController extends Handler {
         }
 
         int subId = phone.getSubId();
+        if (!isSatelliteSupportedViaCarrier(subId)) {
+            return false;
+        }
+
         int connectType = getCarrierRoamingNtnConnectType(subId);
         if (connectType == CARRIER_ROAMING_NTN_CONNECT_MANUAL
                 || (mFeatureFlags.vzwAstSkyloFallback()
@@ -5243,13 +5253,6 @@ public class SatelliteController extends Handler {
             plogd("isInSatelliteModeForCarrierRoaming: subId=" + subId
                     + ", connectType=" + connectType);
             return isInCarrierRoamingNbIotNtn(phone);
-        }
-
-        if (!isSatelliteSupportedViaCarrier(subId)) {
-            plogd("isInSatelliteModeForCarrierRoaming: subId=" + subId
-                    + ", connectType=" + connectType
-                    + ", result=false");
-            return false;
         }
 
         ServiceState serviceState = phone.getServiceState();
